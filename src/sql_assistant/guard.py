@@ -43,7 +43,9 @@ def check_sql(sql: str, allow_ddl: bool = False) -> tuple[bool, str]:
         return False, f"erstes Token erlaubt nur SELECT/WITH, gefunden: {first_kw or 'nichts'}"
 
     forbidden_pattern = FORBIDDEN_DML + ("|" + FORBIDDEN_DDL if not allow_ddl else "")
-    match = re.search(forbidden_pattern, s, re.IGNORECASE)
+    # Entferne String-Literale vor dem Keyword-Scan: DML-Wörter in '...' sind Daten, kein Code.
+    stripped = re.sub(r"'(?:[^']|'')*'", "''", s)
+    match = re.search(forbidden_pattern, stripped, re.IGNORECASE)
     if match:
         keyword = match.group(1).upper()
         if not allow_ddl and re.search(FORBIDDEN_DDL, s, re.IGNORECASE):
