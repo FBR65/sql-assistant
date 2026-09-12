@@ -37,9 +37,10 @@ def check_sql(sql: str, allow_ddl: bool = False) -> tuple[bool, str]:
         return False, "mehrere Statements (; gefunden)"
 
     first = re.match(r"^\s*(\w+)", s, re.IGNORECASE)
-    if not first or first.group(1).upper() not in ALLOWED_FIRST:
-        found = first.group(1).upper() if first else "nichts"
-        return False, f"erstes Token erlaubt nur SELECT/WITH, gefunden: {found}"
+    first_kw = first.group(1).upper() if first else ""
+    allowed_first = ALLOWED_FIRST | ({"CREATE", "ALTER", "DROP"} if allow_ddl else set())
+    if first_kw not in allowed_first:
+        return False, f"erstes Token erlaubt nur SELECT/WITH, gefunden: {first_kw or 'nichts'}"
 
     forbidden_pattern = FORBIDDEN_DML + ("|" + FORBIDDEN_DDL if not allow_ddl else "")
     match = re.search(forbidden_pattern, s, re.IGNORECASE)
