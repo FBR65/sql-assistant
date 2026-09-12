@@ -1,0 +1,48 @@
+# Beispiel-Konfiguration für sql-assistant.
+# Kopieren nach config.yaml und Werte eintragen.
+
+llm:
+  model: deepseek-v4-flash:0731        # beliebiges Modell hinter der base_url
+  base_url: https://ollama.com/v1      # OpenAI-kompatibler Endpoint (Ollama-Cloud, vLLM, LiteLLM, OpenAI, ...)
+  api_key: ${SQLASSISTANT_API_KEY}     # NICHT ins Repo committen; env oder direkt eintragen
+  temperature: 0.0
+  max_tokens: 2048
+
+databases:
+  pg_main:
+    type: postgres
+    host: pg.example.internal
+    port: 5432
+    user: ro_user                      # Read-Only-User verwenden (S6)
+    password: geheim
+    database: analytics
+    schema: public
+
+  oracle_hr:
+    type: oracle
+    dsn: oracle-host:1521/ORCLPDB1     # easy-connect; alternativ host/port/database
+    user: RO_USER
+    password: geheim
+    schema: HR
+
+  mysql_shop:
+    type: mysql
+    host: mysql.example.internal
+    port: 3306
+    user: ro_user
+    password: geheim
+    database: shop
+
+  snowflake_dw:
+    type: snowflake
+    account: xy12345.eu-central-1
+    user: RO_USER
+    password: geheim
+    database: ANALYTICS
+    warehouse: RO_WH
+    role: RO_ROLE
+    schema: PUBLIC
+
+security:
+  allow_ddl: false                     # true erlaubt zusätzlich CREATE/ALTER/DROP
+  max_rows: 1000                       # Zeilen-Cap pro Query
