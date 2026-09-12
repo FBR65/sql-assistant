@@ -51,27 +51,26 @@ def test_fallback_to_default_schema():
 
 
 def test_max_tables_cap():
-    b = FakeBackend(
-        schemas=("public",),
-        tables={"public": [f"t{i}" for i in range(50)]},
-        cols={f"t{i}": [{"name": "a", "type": "int", "nullable": False, "pk": True, "fk_ref": None}] for i in range(50)},
-    )
+    tables = {f"t{i}" for i in range(50)}
+    cols = {
+        f"t{i}": [{"name": "a", "type": "int", "nullable": False, "pk": True, "fk_ref": None}]
+        for i in range(50)
+    }
+    b = FakeBackend(("public",), {"public": sorted(tables)}, cols)
     ctx = build_schema_context(b, "Zeige was", "public", max_tables=10)
-    assert "t9" in ctx and "t10 " not in ctx and "t10(" not in ctx
+    assert "t9" in ctx and "t10" not in ctx
 
 
 def test_max_chars_cap():
-    b = FakeBackend(
-        schemas=("public",),
-        tables={"public": [f"very_long_table_name_{i}" for i in range(50)]},
-        cols={
-            f"very_long_table_name_{i}": [
-                {"name": f"col_{j}", "type": "varchar(255)", "nullable": False, "pk": False, "fk_ref": None}
-                for j in range(20)
-            ]
-            for i in range(50)
-        },
-    )
+    names = [f"very_long_table_name_{i}" for i in range(50)]
+    cols = {
+        name: [
+            {"name": f"col_{j}", "type": "varchar(255)", "nullable": False, "pk": False, "fk_ref": None}
+            for j in range(20)
+        ]
+        for name in names
+    }
+    b = FakeBackend(("public",), {"public": names}, cols)
     ctx = build_schema_context(b, "Zeige was", "public", max_chars=3000)
     assert len(ctx) <= 3200  # kleines Delta für den Hinweis-String
     assert "weggelassen" in ctx
