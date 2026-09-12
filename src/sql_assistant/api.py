@@ -35,13 +35,18 @@ class QueryResponse(BaseModel):
     error: str | None = None
 
 
-def create_app(config_path: str = "config.yaml", config: AppConfig | None = None) -> FastAPI:
-    """App factory. Accepts a pre-built AppConfig for testing; otherwise loads from file."""
+def create_app(config_path: str = "config.yaml", config: AppConfig | None = None,
+               backend_overrides: dict[str, object] | None = None) -> FastAPI:
+    """App factory. Accepts a pre-built AppConfig for testing; otherwise loads from file.
+
+    backend_overrides: {database_name: Backend} ersetzt die konfigurierten Backends
+    (Tests injizieren hier Fakes, ohne echte Verbindungen zu bauen).
+    """
     cfg = config or load_config(config_path)
-    assistants: dict[str, SQLAssistant] = {
-        name: SQLAssistant(cfg.llm, get_backend(dc), cfg.security, default_schema=dc.schema_)
-        for name, dc in cfg.databases.items()
-    }
+    assistants: dict[str, SQLAssistant] = {}
+    for name, dc in cfg.databases.items():
+        backend = (backend_overrides or {}).get(name) or get_backend(dc)
+        assistants[name] = SQLAssistant(cfg.llm, backend, cfg.security, default_schema=dc.schema_)
     # Für Tests: LLM-Clients austauschbar machen
     app = FastAPI(title="SQL-Assistant", version="0.1.0")
     app.state.assistants = assistants

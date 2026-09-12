@@ -39,7 +39,7 @@ def make_client() -> TestClient:
         databases={"pg1": DatabaseConfig(type="postgres", host="h", user="u", password="p", database="d")},
         security=SecurityConfig(max_rows=100),
     )
-    app = create_app(config=cfg)
+    app = create_app(config=cfg, backend_overrides={"pg1": FakeBackend()})
     for a in app.state.assistants.values():
         a.client = FakeClient()  # Fake-LLM: keine echten API-Calls im Test
     return TestClient(app)
@@ -86,20 +86,13 @@ def test_query_execute_runs_guard_then_db():
 def test_query_guard_rejection():
     """LLM liefert DML -> Guard blockt, DB wird nie kontaktiert, Antwort enthält error."""
     tc = make_client()
-    # Fake-LLM liefert diesmal DELETE
-    for a in tc.app.state.assistants.values():
-        a.client = FakeClient.__new__(FakeClient)
-        a.client.chat = SimpleNamespace(
-            completions=FakeCompletions.__new__(FakeCompletions)
-        )
-        a.client.chat.completions.content = "```sql\nDELETE FROM users\n```"
 
     class DeleteCompletions:
         def create(self, **kwargs):
             return SimpleNamespace(message=SimpleNamespace(content="```sql\nDELETE FROM users\n```"))
 
     for a in tc.app.state.assistants.values():
-        a.client.chat = SimpleNamespace(completions=DeleteCompletions())
+        a.client = SimpleNamespace(chat=SimpleNamespace(completions=DeleteCompletions()))
 
     r = tc.post("/api/query", json={"prompt": "Lösche alles", "database": "pg1", "execute": True})
     assert r.status_code == 200
