@@ -51,14 +51,14 @@ def test_fallback_to_default_schema():
 
 
 def test_max_tables_cap():
-    tables = {f"t{i}" for i in range(50)}
+    names = [f"table_{i:02d}" for i in range(50)]  # nullengepaddet: deterministische Sortierung
     cols = {
-        f"t{i}": [{"name": "a", "type": "int", "nullable": False, "pk": True, "fk_ref": None}]
-        for i in range(50)
+        name: [{"name": "a", "type": "int", "nullable": False, "pk": True, "fk_ref": None}]
+        for name in names
     }
-    b = FakeBackend(("public",), {"public": sorted(tables)}, cols)
+    b = FakeBackend(("public",), {"public": names}, cols)
     ctx = build_schema_context(b, "Zeige was", "public", max_tables=10)
-    assert "t9" in ctx and "t10" not in ctx
+    assert "table_09" in ctx and "table_10" not in ctx
 
 
 def test_max_chars_cap():
