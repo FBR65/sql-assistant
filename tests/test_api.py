@@ -93,7 +93,9 @@ def test_query_guard_rejection():
 
     class DeleteCompletions:
         def create(self, **kwargs):
-            return SimpleNamespace(message=SimpleNamespace(content="```sql\nDELETE FROM users\n```"))
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content="```sql\nDELETE FROM users\n```"))]
+            )
 
     for a in tc.app.state.assistants.values():
         a.client = SimpleNamespace(chat=SimpleNamespace(completions=DeleteCompletions()))
