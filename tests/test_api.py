@@ -24,8 +24,12 @@ class FakeBackend:
 
 
 class FakeCompletions:
+    """Fake für OpenAI chat.completions: gibt bei jedem create() eine feste Antwort."""
+
     def create(self, **kwargs):
-        return SimpleNamespace(message=SimpleNamespace(content="```sql\nSELECT id FROM users\n```"))
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content="```sql\nSELECT id FROM users\n```"))]
+        )
 
 
 class FakeClient:
